@@ -1,8 +1,38 @@
 # A native Rust client (GPUI) over the existing backends
 
-Status: plan, no code yet. Goal is a **Rust-native desktop client** — no WASM,
-no JS engine — that reuses the existing `sable-core` backends unchanged wherever
-possible, and reaches for crates rather than hand-rolled code.
+Status: plan agreed, no code yet. Goal is a **Rust-native desktop client** — no
+WASM, no JS engine — that reuses the existing `sable-core` backends unchanged
+wherever possible, and reaches for crates rather than hand-rolled code.
+
+Decisions locked for implementation (details in the sections cited):
+
+- Fork maintained out-of-tree, no upstream contributions; "Sable" branding may
+  stay; machine identities (identifier/data dir/keyring/URL schemes) stay
+  **shared with the official client** for now — change only if behaviour
+  diverges (§6a). Fork repo: `github.com/adammw/sable-gpui`.
+- **Windows is the first test target** (§7); macOS/Linux later.
+- New workspace member `crates/sable-gpui`, in-process `Core`, no JSON
+  round-trip for the happy path (§2).
+- Event pump and tray are owned by the GPUI `App`, not a window — the client
+  is a background app; tray via `tray-icon` (§5.1, §5.1a).
+- Media uses gpui's `img()` with `Image::from_bytes` fed from
+  `Core::fetch_media`; no custom protocol; animation pausing is free (§5.2).
+- `gpui-webview` only as an off-by-default escape hatch, and only after the
+  `wry` version-patch conflict is resolved (§4).
+
+## First task (milestone 1, in order)
+
+1. **Verify the toolchain builds GPUI before designing anything**: add
+   `gpui`/`gpui_platform` `=0.3.0` to a scratch or real `crates/sable-gpui`
+   crate and `cargo check` it on Windows with the pinned toolchain
+   (1.100.1, `rust-toolchain.toml`). GPUI has no MSRV guarantee; a failure
+   here changes the plan (toolchain bump vs different crate versions).
+2. Add `crates/sable-gpui` to the workspace, respecting `default-members`
+   (gotcha 12) and the strict lints (gotcha 8 — no `unwrap`, no indexing).
+3. Wire `Core::new` + the `EVENT_BATCH_LIMIT` event pump into an `App`-owned
+   entity (§5.1); open a window; sign-in via `Core::call("session.*")`.
+4. Room list from `RoomListItemView`, read-only timeline from the view/diff
+   stream; close-to-tray via `tray-icon` (§5.1a).
 
 ---
 
